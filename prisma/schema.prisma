@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String     @id @default(cuid())
+  createdAt DateTime   @default(now())
+  goals     UserGoal[]
+  logs      DailyLog[]
+}
+
+model GoalTemplate {
+  id            String     @id
+  name          String
+  type          String     // 'boolean' | 'number' | 'timer'
+  unit          String?
+  defaultTarget Int?
+  icon          String?
+  userGoals     UserGoal[]
+}
+
+model UserGoal {
+  id             String       @id @default(cuid())
+  userId         String
+  goalTemplateId String
+  isActive       Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  targetValue    Int?
+
+  user           User         @relation(fields: [userId], references: [id])
+  goalTemplate   GoalTemplate @relation(fields: [goalTemplateId], references: [id])
+  goalLogs       GoalLog[]
+}
+
+model DailyLog {
+  id        String    @id @default(cuid())
+  userId    String
+  date      String    // YYYY-MM-DD local date
+  goalLogs  GoalLog[]
+
+  user      User      @relation(fields: [userId], references: [id])
+
+  @@unique([userId, date])
+}
+
+model GoalLog {
+  id               String   @id @default(cuid())
+  dailyLogId       String
+  userGoalId       String
+  valueBoolean     Boolean?
+  valueNumber      Int?
+  durationMinutes  Int?
+
+  dailyLog         DailyLog @relation(fields: [dailyLogId], references: [id])
+  userGoal         UserGoal @relation(fields: [userGoalId], references: [id])
+}
